@@ -9,6 +9,7 @@ export async function start(canvas, hooks = {}) {
   let W = 0, H = 0, dpr = 1, disposed = false, raf = 0;
   let target = 0, cur = 0;
   let mode = 'scrub', playSi = -1, playCb = null, nextSi = -1, holdSi = 0, paused = false, done = 0;
+  let OV = 1.0; let prerollSi = -1, preOk = true, ovFired = false; // passaggio fluido: ultimo secondo della scena che finisce sfuma in quella che entra
   const keepSet = new Set();
   const vids = new Map();
   // Il server non supporta i download parziali: scarico ogni scena una sola volta intera,
@@ -97,10 +98,19 @@ export async function start(canvas, hooks = {}) {
       if (nv.readyState >= 1 && !nv.seeking && nv.currentTime > 0.05) { try { nv.currentTime = 0; } catch (e) {} }
       cover(nv, (f - 0.93) / 0.07);
     }
-    if (mode === 'play' && nextSi >= 0 && f > 0.94) {
-      const nv = video(nextSi);
-      if (nv.readyState >= 2 && !nv.seeking && nv.currentTime > 0.05) { try { nv.currentTime = 0; } catch (e) {} }
-      cover(nv, (f - 0.94) / 0.06);
+    if (mode === 'play' && nextSi >= 0) {
+      const ovf = 1 - OV / dur(playSi);
+      if (f > ovf) {
+        const nv = video(nextSi);
+        if (!ovFired) { ovFired = true; hooks.onOverlap && hooks.onOverlap(); }
+        if (nv.readyState >= 2) {
+          if (preOk) {
+            if (prerollSi !== nextSi) { prerollSi = nextSi; try { nv.currentTime = 0; } catch (e) {} }
+            if (nv.paused && !paused) nv.play().catch(() => {}); else if (paused && !nv.paused) nv.pause();
+          } else if (!nv.seeking && nv.currentTime > 0.05) { try { nv.currentTime = 0; } catch (e) {} }
+          const a = Math.min(1, (f - ovf) / (1 - ovf)); cover(nv, a * a * (3 - 2 * a));
+        }
+      }
     }
     if (first && ok) { first = false; hooks.onReady && hooks.onReady(); }
     if (mode === 'play') { trim([playSi, nextSi, ...keepSet]); if (nextSi >= 0) video(nextSi); }
@@ -125,10 +135,11 @@ export async function start(canvas, hooks = {}) {
     setPaused(b) { paused = !!b; },
     keep(arr) { keepSet.clear(); (arr || []).forEach((x) => { if (x >= 0 && x < N) { keepSet.add(x); video(x); } }); },
     hold(si) { si = Math.max(0, Math.min(N - 1, si)); if (playSi >= 0 && playSi !== si) { const o = vids.get(playSi)?.v; if (o) o.pause(); } holdSi = si; holdN = 0; mode = 'hold'; playSi = -1; playCb = null; paused = false; const v = video(si); try { v.pause(); } catch (e) {} },
-    playSeg(si, cb, next) {
+    playSeg(si, cb, next, pre, ov) {
       si = Math.max(0, Math.min(N - 1, si)); if (playSi >= 0 && playSi !== si) { const o = vids.get(playSi)?.v; if (o) o.pause(); }
-      mode = 'play'; paused = false; nextSi = typeof next === 'number' ? next : -1; playSi = si; playCb = cb || null;
-      const pv = video(si); try { pv.currentTime = 0; } catch (e) {} cur = target = si * PER;
+      if (prerollSi >= 0 && prerollSi !== si) { const o = vids.get(prerollSi)?.v; if (o) o.pause(); prerollSi = -1; }
+      mode = 'play'; paused = false; nextSi = typeof next === 'number' ? next : -1; preOk = pre !== false; OV = typeof ov === 'number' && ov > 0 ? ov : 1.0; ovFired = false; playSi = si; playCb = cb || null;
+      const pv = video(si); if (!(prerollSi === si && !pv.paused)) { try { pv.currentTime = 0; } catch (e) {} } prerollSi = -1; cur = target = si * PER;
     },
     stopPlay() { if (playSi >= 0) { const pv = vids.get(playSi)?.v; if (pv) pv.pause(); } mode = 'scrub'; playSi = -1; playCb = null; },
     dispose() { disposed = true; cancelAnimationFrame(raf); removeEventListener('resize', resize); for (const [, o] of vids) { o.v.pause(); o.v.removeAttribute('src'); o.v.load(); } vids.clear(); },

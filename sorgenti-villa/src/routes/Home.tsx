@@ -251,7 +251,8 @@ export function Home() {
   const [blob, setBlob] = useState(0);
   const [fase2, setFase2] = useState("carico"); // carico | film | sito
   const [fi, setFi] = useState(0), [at, setAt] = useState(0), [pausa, setPausa] = useState(false);
-  const faseRef = useRef("carico"), fiRef = useRef(0), ultimo = useRef(0);
+  const faseRef = useRef("carico"), fiRef = useRef(0), ultimo = useRef(0), chiudendo = useRef(false);
+  const [ap, setAp] = useState(0), [chiusura, setChiusura] = useState(0), [lampo, setLampo] = useState(0);
   const [ora, setOra] = useState<any>(null);
   const suono = useRef<any>(null); const [audio, setAudio] = useState(false);
   const attivaSuono = async () => { try { if (!suono.current) { const u = "/villa/audio.js"; const m: any = await import(/* @vite-ignore */ u); suono.current = m.creaSuono(); } suono.current.attiva(); setAudio(true); } catch {} };
@@ -267,16 +268,20 @@ export function Home() {
   const fineFilm = () => { const c = ctrl.current; if (c && c.hold) c.hold(7); try { suono.current?.ferma?.(); window.speechSynthesis?.cancel(); } catch {} imposta("sito"); window.scrollTo(0, 0); };
   const scena = (i: number) => {
     const c = ctrl.current; if (!c) return;
-    fiRef.current = i; setFi(i); setAt(0); ultimo.current = 0; setPausa(false);
+    fiRef.current = i; setFi(i); setAt(0); ultimo.current = 0; setPausa(false); chiudendo.current = false;
     const nx = FILM[i + 1];
     c.keep(nx ? [nx.seg - 1] : []);
     c.playSeg(FILM[i].seg - 1, (f: number) => {
       if (faseRef.current !== "film" || fiRef.current !== i) return;
       if (Math.abs(f - ultimo.current) > 0.02 || f >= 0.999) { ultimo.current = f; setAt(f); }
-      if (f >= 0.999) { if (i < FILM.length - 1) scena(i + 1); else fineFilm(); }
-    }, nx ? nx.seg - 1 : -1);
+      if (f >= 0.999) { if (i < FILM.length - 1) scena(i + 1); else chiudi(); }
+    }, nx ? nx.seg - 1 : -1, nx ? nx.extra !== "lavoro" : false, nx && (nx as any).cont ? 0.4 : 1.0);
   };
-  const rivedi = () => { if (!ctrl.current) return; imposta("film"); window.scrollTo(0, 0); scena(0); };
+  const chiudi = () => {
+    if (chiudendo.current) return; chiudendo.current = true; setChiusura(Date.now());
+    setTimeout(() => { if (faseRef.current === "film") fineFilm(); }, 2300);
+  };
+  const rivedi = () => { if (!ctrl.current) return; imposta("film"); window.scrollTo(0, 0); setAp(Date.now()); scena(0); };
   const salta = () => { if (fi < FILM.length - 1) scena(fi + 1); else fineFilm(); };
   const indietro = () => { scena(Math.max(0, fi - 1)); };
   const togliPausa = () => { const p = !pausa; setPausa(p); ctrl.current?.setPaused(p); try { if (p) { suono.current?.ferma?.(); window.speechSynthesis?.cancel(); } } catch {} };
@@ -288,7 +293,7 @@ export function Home() {
       try {
         const url = "/villa/stage2.js", ourl = "/villa/orbit.js";
         const mod = await import(/* @vite-ignore */ url);
-        c = await mod.start(canvasRef.current, { onProgress: (p: number, t: string) => alive && setLoad({ p, t }), onReady: () => alive && setReady(true), onWait: (w: boolean) => alive && setAttesa(w), onBlobs: (n: number) => alive && setBlob(n) });
+        c = await mod.start(canvasRef.current, { onProgress: (p: number, t: string) => alive && setLoad({ p, t }), onReady: () => alive && setReady(true), onWait: (w: boolean) => alive && setAttesa(w), onBlobs: (n: number) => alive && setBlob(n), onOverlap: () => alive && faseRef.current === "film" && !(FILM[fiRef.current + 1] as any)?.cont && setLampo(Date.now()) });
         ctrl.current = c;
         const om = await import(/* @vite-ignore */ ourl);
         if (orbitRef.current) { o = om.createOrbit(orbitRef.current); orb.current = o; }
@@ -304,7 +309,7 @@ export function Home() {
   useEffect(() => {
     if (fase2 !== "carico" || !ready) return;
     if (noGL) { imposta("sito"); return; }
-    if (blob >= 3 && ctrl.current) { imposta("film"); scena(0); }
+    if (blob >= 3 && ctrl.current) { imposta("film"); setAp(Date.now()); scena(0); }
   }, [ready, blob, fase2, noGL]);
 
   const S0 = FILM[fi]; const tx = L.film[S0.seg] || ["", "", "", ""]; const S = { ...S0, t: tx[0], per: tx[1], serve: tx[2], perche: tx[3] };
@@ -314,6 +319,7 @@ export function Home() {
     <div className={"villa fase-" + fase2 + (noGL ? " senza3d" : "")}>
       <canvas ref={canvasRef} className={"scena" + (fase2 === "sito" ? " fermo" : "")} aria-hidden="true" />
       <div className="velo" aria-hidden="true" />
+      <div className="cine" aria-hidden="true"><i className="grade" /><i className="grana" /><i className="banda su" /><i className="banda giu" /></div>
       {attesa && ready && fase2 !== "carico" && <div className="attesa" role="status">{u.attesa}</div>}
       {fase && <div className="tinta" aria-hidden="true" style={{ background: fase.tinta }} />}
       <canvas ref={orbitRef} className="orbita" aria-hidden="true" />
@@ -321,6 +327,10 @@ export function Home() {
       {fase2 === "carico" && (
         <div className="caricamento" role="status"><div><p className="marchio">Jarvis <em>su misura</em></p><div className="barra"><span style={{ width: Math.min(100, Math.round((blob / 3) * 100)) + "%" }} /></div><p className="stato">{u.carico}</p></div></div>
       )}
+
+      {lampo > 0 && fase2 === "film" && <div className="lampo" key={lampo} aria-hidden="true" onAnimationEnd={() => setLampo(0)} />}
+      {ap > 0 && <div className="apertura" key={ap} aria-hidden="true" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setAp(0); }}><div><p className="marchio">Jarvis <em>su misura</em></p><p className="sl">{u.slogan}</p></div></div>}
+      {chiusura > 0 && <div className="chiusura" key={chiusura} aria-hidden="true" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setChiusura(0); }}><div><p className="marchio">Jarvis <em>su misura</em></p><p className="sl">{u.slogan}</p></div></div>}
 
       {fase2 === "film" && (
         <div className="film-ui">

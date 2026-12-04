@@ -308,3 +308,23 @@ body.film { overflow: hidden; }
 @keyframes lampo { 0% { opacity: 0; transform: scale(.04); } 45% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
 @media (max-width: 700px) { .lampo { right: calc(54px - 85vmax); bottom: calc(54px - 85vmax); } }
 @media (prefers-reduced-motion: reduce) { .lampo { display: none; } }
+
+/* ===== grafica del film rifinita ===== */
+.didascalia { background: linear-gradient(180deg, rgba(14, 17, 25, .60), rgba(8, 10, 16, .74)); -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25); border: 1px solid rgba(255, 255, 255, .10); border-top-color: rgba(240, 195, 90, .55); border-radius: 18px; padding: 22px 26px 24px; width: min(470px, calc(100vw - 28px)); box-shadow: 0 24px 60px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.didascalia .occhiello { letter-spacing: .24em; font-size: 11px; }
+.didascalia h3 { font-size: clamp(28px, 3.2vw, 40px); letter-spacing: -.01em; margin: 6px 0 14px; }
+.didascalia .perchi dt { font: 600 10.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: rgba(240, 195, 90, .92); margin: 12px 0 3px; }
+.didascalia .perchi dd { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(246, 239, 223, .94); }
+.film-ctrl button { background: rgba(14, 17, 25, .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .16); transition: border-color .2s, background .2s; }
+.film-ctrl button:hover { background: rgba(14, 17, 25, .74); border-color: rgba(240, 195, 90, .7); }
+.film-ctrl .vaisito { background: linear-gradient(180deg, #f0c866, #cf9a2f); color: #1a1405; border-color: transparent; }
+.film-barra span { height: 2px; background: rgba(255, 255, 255, .2); }
+.cine .grade { background: linear-gradient(180deg, rgba(255, 176, 98, .10) 0%, rgba(0, 0, 0, 0) 40%, rgba(20, 70, 105, .14) 100%); }
+.fase-film .cine .grana { opacity: .05; }
+@media (max-width: 760px) {
+  .fase-film .cine .grana { opacity: 0; }
+  .didascalia { padding: 16px 18px 18px; }
+  .didascalia h3 { font-size: 26px; margin: 4px 0 10px; }
+  .didascalia .perchi dt { font-size: 10px; margin: 9px 0 2px; }
+  .didascalia .perchi dd { font-size: 13.5px; margin: 0; }
+}

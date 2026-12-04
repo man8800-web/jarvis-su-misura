@@ -17,7 +17,7 @@ export async function start(canvas, hooks = {}) {
   const blobs = new Map();
   const getBlob = (si) => {
     if (!blobs.has(si)) {
-      const pr = fetch(segs[si].src, { cache: 'force-cache' }).then((r) => r.blob()).then((b) => URL.createObjectURL(b));
+      const pr = fetch((window.innerWidth >= 1100 && segs[si].hd) ? segs[si].hd : segs[si].src, { cache: 'force-cache' }).then((r) => r.blob()).then((b) => URL.createObjectURL(b));
       blobs.set(si, pr);
       pr.then(() => { done++; hooks.onBlobs && hooks.onBlobs(done, N); }).catch(() => { blobs.delete(si); });
     }
@@ -26,7 +26,7 @@ export async function start(canvas, hooks = {}) {
 
   const resize = () => {
     W = canvas.clientWidth || 1280; H = canvas.clientHeight || 720;
-    dpr = Math.min(1, 1280 / W);
+    dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2, 2560 / W)); // risoluzione vera dello schermo (prima 1280 px al massimo: sfocato)
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   };
@@ -55,9 +55,21 @@ export async function start(canvas, hooks = {}) {
     const f = Math.max(0, Math.min(1, (idx - si * PER) / (PER - 1)));
     return { si, f };
   };
-  function cover(v, alpha) {
+  const bgc = document.createElement('canvas'); bgc.width = 64; bgc.height = 36; const bgx = bgc.getContext('2d');
+  function cover(v, alpha, pieno) {
     if (!v || v.readyState < 2 || !v.videoWidth) return false;
     const vw = v.videoWidth, vh = v.videoHeight, cw = canvas.width, ch = canvas.height;
+    if (!pieno && cw / ch < 0.9) {
+      // telefono in verticale: l'inquadratura entra intera, sfondo sfumato con gli stessi colori
+      bgx.drawImage(v, 0, 0, 64, 36);
+      const sb = Math.max(cw / 64, ch / 36);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(bgc, (cw - 64 * sb) / 2, (ch - 36 * sb) / 2, 64 * sb, 36 * sb);
+      ctx.fillStyle = 'rgba(6,9,14,0.45)'; ctx.fillRect(0, 0, cw, ch);
+      const s = cw / vw, dh = vh * s;
+      ctx.drawImage(v, 0, Math.round(ch * 0.2), cw, dh);
+      ctx.globalAlpha = 1; return true;
+    }
     const s = Math.max(cw / vw, ch / vh), dw = vw * s, dh = vh * s;
     ctx.globalAlpha = alpha; ctx.drawImage(v, (cw - dw) / 2, (ch - dh) / 2, dw, dh); ctx.globalAlpha = 1;
     return true;
@@ -69,7 +81,7 @@ export async function start(canvas, hooks = {}) {
     let { si, f } = pos(cur);
 
     if (mode === 'hold') {
-      if ((holdN++ % 20) === 0) { const hv = video(holdSi); cover(hv, 1); trim([holdSi]); }
+      if ((holdN++ % 20) === 0) { const hv = video(holdSi); cover(hv, 1, true); trim([holdSi]); }
       raf = requestAnimationFrame(loop); return;
     }
     if (mode === 'play' && playSi >= 0) {

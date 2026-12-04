@@ -186,7 +186,7 @@ function LavoroLive() {
 
 // ordine delle scene del film (i testi stanno nei file di lingua, per numero di scena)
 const FILM = [
-  { seg: 1 }, { seg: 2 }, { seg: 3 }, { seg: 4 }, { seg: 15 }, { seg: 16 }, { seg: 9 }, { seg: 10 }, { seg: 11 }, { seg: 12 },
+  { seg: 1 }, { seg: 2 }, { seg: 3 }, { seg: 4 }, { seg: 5 }, { seg: 15 }, { seg: 16 }, { seg: 9 }, { seg: 10 }, { seg: 11 }, { seg: 12 },
   { seg: 6, extra: "lavoro" }, { seg: 7 }, { seg: 13, extra: "app" }, { seg: 8, extra: "fine" },
 ];
 

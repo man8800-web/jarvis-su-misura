@@ -186,11 +186,9 @@ function LavoroLive() {
 
 // ordine delle scene del film (i testi stanno nei file di lingua, per numero di scena)
 const FILM = [
-  { seg: 1, vid: 1 }, { seg: 2, vid: 2, cont: true }, { seg: 3, vid: 3, cont: true }, { seg: 4, vid: 4, cont: true }, { seg: 5, vid: 5, cont: true },
-  { seg: 15, vid: 6, cont: true }, { seg: 16, vid: 7, cont: true }, { seg: 9, vid: 8, cont: true }, { seg: 10, vid: 9, cont: true }, { seg: 11, vid: 10, cont: true },
-  { seg: 12, vid: 11, cont: true }, { seg: 6, vid: 12, cont: true, extra: "lavoro" }, { seg: 7, vid: 13, cont: true }, { seg: 13, vid: 14, cont: true, extra: "app" }, { seg: 8, vid: 15, cont: true, extra: "fine" },
+  { seg: 1 }, { seg: 2 }, { seg: 3 }, { seg: 4 }, { seg: 5 }, { seg: 15 }, { seg: 16 }, { seg: 9 }, { seg: 10 }, { seg: 11 }, { seg: 12 },
+  { seg: 6, extra: "lavoro" }, { seg: 7 }, { seg: 13, extra: "app" }, { seg: 8, extra: "fine" },
 ];
-// seg = numero del testo nei file di lingua; vid = pezzo del film (un'unica ripresa tagliata in 15 pezzi che si sovrappongono)
 
 function faseGiorno(d) {
   const h = d.getHours() + d.getMinutes() / 60;
@@ -320,12 +318,12 @@ export function Home() {
     const c = ctrl.current; if (!c) return;
     fiRef.current = i; setFi(i); setAt(0); ultimo.current = 0; setPausa(false); chiudendo.current = false;
     const nx = FILM[i + 1];
-    c.keep(nx ? [nx.vid - 1] : []);
-    c.playSeg(FILM[i].vid - 1, (f: number) => {
+    c.keep(nx ? [nx.seg - 1] : []);
+    c.playSeg(FILM[i].seg - 1, (f: number) => {
       if (faseRef.current !== "film" || fiRef.current !== i) return;
       if (Math.abs(f - ultimo.current) > 0.02 || f >= 0.999) { ultimo.current = f; setAt(f); }
       if (f >= 0.999) { if (i < FILM.length - 1) scena(i + 1); else chiudi(); }
-    }, nx ? nx.vid - 1 : -1, !!nx, nx && (nx as any).cont ? 10 / 24 : 1.0);
+    }, nx ? nx.seg - 1 : -1, nx ? nx.extra !== "lavoro" : false, nx && (nx as any).cont ? 0.4 : 1.0);
   };
   const chiudi = () => {
     if (chiudendo.current) return; chiudendo.current = true; setChiusura(Date.now());

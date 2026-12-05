@@ -36,6 +36,7 @@ const ui = {
   piede3: "Sito e assistente sono costruiti con il supporto dell'intelligenza artificiale.",
   chiedi_hi: "Sono Jarvis. Chiedimi pure: cosa faccio, quanto costa, che fine fanno i tuoi dati.",
   chiedi_aria: "Chiedi a Jarvis", chiedi_btn: "Chiedi a Jarvis", chiedi_chiudi: "Chiudi", chiedi_ph: "Scrivi a Jarvis…", chiedi_invia: "Invia",
+  mic_aria: "Parla con Jarvis", mic_ascolto: "Ti ascolto…", mic_no: "Non riesco a usare il microfono. Controlla il permesso del browser, oppure scrivimi qui sotto.", mic_nulla: "Non ho sentito niente. Riprova, oppure scrivimi.", mic_nota: "La voce viene riconosciuta dal tuo browser: il sito non la registra né la salva.", ascolta_aria: "Ascolta la risposta",
   // calcolatore
   piano_t: "Il tuo Piano Jarvis", piano_nota: "Valori d'esempio: cambiali con i tuoi. Il calcolo è qui sotto, tutto nel tuo browser.",
   piano_mestiere: "Il tuo mestiere", hsett: "h/sett.", piano_quota: "Quanta parte possiamo delegare",
@@ -133,6 +134,7 @@ const priv = {
     ["Base giuridica", "Il tuo consenso e la richiesta precontrattuale (art. 6, par. 1, lett. a e b, GDPR)."],
     ["Dove e per quanto", "I dati vengono salvati in un database protetto del sito, ospitato su infrastruttura cloud. Li conservo per il tempo necessario a risponderti e al massimo 12 mesi dall'ultimo contatto. Per limitare gli abusi del modulo conservo, per un'ora, una sigla anonima e non reversibile della connessione."],
     ["Cookie e tracciamento", "Il sito non usa cookie né strumenti di tracciamento."],
+    ["Voce e microfono", "Se usi il microfono in «Chiedi a Jarvis», la voce viene trasformata in testo dal tuo browser, che può inviare l'audio al proprio fornitore (per esempio Google o Apple) secondo le sue regole. Questo sito non riceve, non registra e non salva la tua voce: usa il testo riconosciuto, sul tuo dispositivo, solo per scegliere una risposta."],
     ["I tuoi diritti", "Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità, opporti al trattamento e revocare il consenso scrivendo a "],
   ],
   diritti_fine: ". Hai diritto di fare reclamo al Garante per la protezione dei dati personali.",

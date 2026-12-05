@@ -75,10 +75,13 @@ const KW: any = {
   sito: ["sito", "app ", "siti", "website", "site", "web", "sitio", "aplicaci", "application"],
   chi: ["chi sei", "chi è", "cos'è", "cosa fai", "cosa sei", "who are you", "what are you", "what do you do", "quién eres", "qué eres", "qué haces", "qui es-tu", "qui êtes", "que fais", "qu'est-ce"],
 };
-export function rispondi(q: string, L: any) {
+export function chiaveRisposta(q: string) {
   const t = (q || "").toLowerCase();
   for (const k of Object.keys(KW)) {
-    if (KW[k].some((w: string) => (k === "ristor" && w === "bar") ? /\bbar\b/.test(t) : t.includes(w))) return L.risp[k];
+    if (KW[k].some((w: string) => (k === "ristor" && w === "bar") ? /\bbar\b/.test(t) : t.includes(w))) return k;
   }
-  return L.risp.def;
+  return "def";
+}
+export function rispondi(q: string, L: any) {
+  return L.risp[chiaveRisposta(q)];
 }

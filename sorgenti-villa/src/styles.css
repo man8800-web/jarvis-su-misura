@@ -328,3 +328,10 @@ body.film { overflow: hidden; }
   .didascalia .perchi dt { font-size: 10px; margin: 9px 0 2px; }
   .didascalia .perchi dd { font-size: 13.5px; margin: 0; }
 }
+
+/* voce sul sito */
+.chiedi-box form .mic { width: 42px; flex: 0 0 42px; display: grid; place-items: center; padding: 0; color: var(--oro); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(217, 164, 65, 0.55); border-radius: 12px; cursor: pointer; }
+.chiedi-box form .mic.on { color: #1a1405; background: var(--oro); animation: respiro 1.4s ease-in-out infinite; }
+.chiedi-box .mic-nota { margin: 8px 2px 0; font: 400 11px/1.35 var(--sans); color: rgba(246, 239, 223, 0.55); }
+.chiedi-log .ascolta { margin-left: 8px; width: 22px; height: 22px; padding: 0; font-size: 9px; line-height: 1; color: var(--oro); background: transparent; border: 1px solid rgba(217, 164, 65, 0.5); border-radius: 50%; cursor: pointer; vertical-align: middle; }
+@media (hover: none) { .chiedi-box form .mic { min-height: 44px; } .chiedi-log .ascolta { width: 30px; height: 30px; } }

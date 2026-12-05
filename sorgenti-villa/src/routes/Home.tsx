@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { EMAIL } from "../content";
-import { LangCtx, LANGS, TT, useLang, trovaMestiere, rispondi } from "../i18n";
+import { LangCtx, LANGS, TT, useLang, trovaMestiere, rispondi, chiaveRisposta } from "../i18n";
 
 
 function PianoJarvis({ onUse }) {
@@ -198,19 +198,67 @@ function faseGiorno(d) {
   return { nome: "Notte", filtro: "brightness(.6) saturate(.85) hue-rotate(12deg) contrast(1.12)", tinta: "rgba(8,16,48,.4)" };
 }
 
+// voce sul sito: il browser trasforma la voce in testo, Jarvis sceglie la risposta e la dice a voce
+const SILENZIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 function Chiedi() {
   const L = useContext(LangCtx), u = L.ui;
-  const [open, setOpen] = useState(false), [log, setLog] = useState([]), [q, setQ] = useState("");
-  const fine = useRef(null);
-  const chiedi = (txt) => { const t = txt.trim(); if (!t) return; setLog((l) => [...l, { da: "u", t }, { da: "j", t: rispondi(t, L) }]); setQ(""); };
+  const [open, setOpen] = useState(false), [log, setLog] = useState([]), [q, setQ] = useState(""), [ascolto, setAscolto] = useState(false);
+  const fine = useRef(null), rec = useRef(null), aud = useRef(null);
+  const SR = typeof window !== "undefined" ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : null;
+  const ferma = () => { try { if (aud.current) aud.current.pause(); } catch {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch {} };
+  const leggi = (testo) => { try { if (!("speechSynthesis" in window)) return; window.speechSynthesis.cancel(); const s = new SpeechSynthesisUtterance(testo); s.lang = L.loc; s.rate = 0.98; s.pitch = 0.9; s.volume = 0.9; window.speechSynthesis.speak(s); } catch {} };
+  // voce registrata di Jarvis; se non c'e' o non parte, ripiega sulla voce del browser
+  const parla = (k, testo) => {
+    ferma();
+    try {
+      const a = aud.current || new Audio(); aud.current = a;
+      let gia = false; const ripiega = () => { if (gia) return; gia = true; leggi(testo); };
+      a.onerror = ripiega;
+      a.src = "/villa/risp/" + L.code + "_" + k + ".mp3";
+      const p = a.play(); if (p && p.catch) p.catch(ripiega);
+    } catch { leggi(testo); }
+  };
+  const dici = (t) => setLog((l) => [...l, { da: "j", t }]);
+  const chiedi = (txt, voce) => {
+    const t = txt.trim(); if (!t) return;
+    const k = chiaveRisposta(t), r = L.risp[k];
+    setLog((l) => [...l, { da: "u", t }, { da: "j", t: r, k }]); setQ("");
+    if (voce) parla(k, r);
+  };
+  const ascolta = () => {
+    if (ascolto) { try { rec.current && rec.current.stop(); } catch {} return; }
+    if (!SR) return;
+    ferma();
+    try { window.dispatchEvent(new CustomEvent("jv-voce")); } catch {}
+    // sblocca l'audio dentro il gesto dell'utente (iPhone): la risposta parte poi quando arriva
+    try { const a = aud.current || new Audio(); aud.current = a; a.src = SILENZIO; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch {}
+    let testo = "", errore = "";
+    const r = new SR();
+    r.lang = L.loc; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = (e) => { testo = Array.from(e.results).map((x: any) => x[0].transcript).join(" ").trim(); setQ(testo); };
+    r.onerror = (e) => { errore = e && e.error ? e.error : "x"; };
+    r.onend = () => {
+      setAscolto(false); rec.current = null;
+      if (testo) { chiedi(testo, true); return; }
+      setQ(""); if (errore !== "aborted") dici(errore === "not-allowed" || errore === "service-not-allowed" ? u.mic_no : u.mic_nulla);
+    };
+    try { r.start(); rec.current = r; setAscolto(true); setQ(""); } catch { dici(u.mic_no); }
+  };
   useEffect(() => { fine.current?.scrollIntoView({ block: "nearest" }); }, [log, open]);
+  useEffect(() => { if (!open) { try { rec.current && rec.current.abort(); } catch {} ferma(); } }, [open]);
+  useEffect(() => () => { try { rec.current && rec.current.abort(); } catch {} ferma(); }, []);
   return (
     <div className={"chiedi" + (open ? " aperto" : "")}>
       {open && (
         <div className="chiedi-box" role="dialog" aria-label={u.chiedi_aria}>
-          <div className="chiedi-log"><p className="j">{u.chiedi_hi}</p>{log.map((m, i) => <p key={i} className={m.da}>{m.t}</p>)}<div ref={fine} /></div>
-          <div className="chips">{L.CHIPS.map((c) => <button key={c} onClick={() => chiedi(c)}>{c}</button>)}</div>
-          <form onSubmit={(e) => { e.preventDefault(); chiedi(q); }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={u.chiedi_ph} maxLength={160} /><button>{u.chiedi_invia}</button></form>
+          <div className="chiedi-log"><p className="j">{u.chiedi_hi}</p>{log.map((m, i) => <p key={i} className={m.da}>{m.t}{m.k && <button type="button" className="ascolta" aria-label={u.ascolta_aria} title={u.ascolta_aria} onClick={() => parla(m.k, m.t)}>&#9654;</button>}</p>)}<div ref={fine} /></div>
+          <div className="chips">{L.CHIPS.map((c) => <button key={c} onClick={() => chiedi(c, false)}>{c}</button>)}</div>
+          <form onSubmit={(e) => { e.preventDefault(); chiedi(q, false); }}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ascolto ? u.mic_ascolto : u.chiedi_ph} maxLength={160} />
+            {SR && <button type="button" className={"mic" + (ascolto ? " on" : "")} onClick={ascolta} aria-label={u.mic_aria} aria-pressed={ascolto} title={u.mic_aria}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z" /></svg></button>}
+            <button>{u.chiedi_invia}</button>
+          </form>
+          {SR && <p className="mic-nota">{u.mic_nota}</p>}
         </div>
       )}
       <button className="chiedi-btn" onClick={() => setOpen(!open)} aria-expanded={open}><i /> {open ? u.chiedi_chiudi : u.chiedi_btn}</button>
@@ -285,6 +333,10 @@ export function Home() {
   const salta = () => { if (fi < FILM.length - 1) scena(fi + 1); else fineFilm(); };
   const indietro = () => { scena(Math.max(0, fi - 1)); };
   const togliPausa = () => { const p = !pausa; setPausa(p); ctrl.current?.setPaused(p); try { if (p) { suono.current?.ferma?.(); window.speechSynthesis?.cancel(); } } catch {} };
+  useEffect(() => {
+    const f = () => { if (faseRef.current !== "film") return; setPausa(true); try { ctrl.current?.setPaused(true); suono.current?.ferma?.(); window.speechSynthesis?.cancel(); } catch {} };
+    window.addEventListener("jv-voce", f); return () => window.removeEventListener("jv-voce", f);
+  }, []);
   const vaiA = (id: string) => (e: any) => { e.preventDefault(); const go = () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); if (faseRef.current !== "sito") { fineFilm(); setTimeout(go, 120); } else go(); };
 
   useEffect(() => {
